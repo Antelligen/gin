@@ -1,0 +1,6 @@
+# The race against GitHub's own (.github/workflows/race.yml): the same commands, nothing else.
+only = ["own"]
+
+[[steps]]
+name = "go test"
+run = "go test ./..."
