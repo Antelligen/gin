@@ -860,3 +860,4 @@ func redirectRequest(c *Context) {
 	c.writermem.WriteHeaderNow()
 }
 // race: warm, one source file changed, 3 Dec
+// race: warm, one source file changed, alone, 3 Dec
