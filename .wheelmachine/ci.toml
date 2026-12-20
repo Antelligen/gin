@@ -1,0 +1,14 @@
+# Benchmark against GitHub Actions on the same E2B VM (2 vCPU / 8 GB): the commands of
+# .github/workflows/bench-e2b.yml, nothing else. reuse = false: every run runs each step in full,
+# as GitHub's does - no earlier pass stands, and no run ends as "Nothing to test".
+only = ["own"]
+
+[[steps]]
+name = "go vet"
+run = "go mod download && go vet ./..."
+reuse = false
+
+[[steps]]
+name = "go test -race"
+run = "go mod download && go test -race -count=1 ./..."
+reuse = false
