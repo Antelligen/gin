@@ -1,9 +1,11 @@
+# E2B benchmark: the real gin CI, its Linux legs on self-hosted E2B runners (macOS legs and the Codecov upload left out).
 name: Run Tests
 
 on:
   push:
     branches:
       - master
+      - 'rw/**'
   pull_request:
     branches:
       - master
@@ -13,7 +15,7 @@ permissions:
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, e2b]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -22,7 +24,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: "^1"
+          # Benchmark change, the same on both sides: golangci-lint v2.11 is built with Go 1.26 and panics on Go 1.27.
+          go-version: "1.26"
       - name: Setup golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
@@ -35,7 +38,7 @@ jobs:
       id-token: write
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         go: ["1.26", "1.27"]
         test-tags:
           [
@@ -48,10 +51,8 @@ jobs:
         include:
           - os: ubuntu-latest
             go-build: ~/.cache/go-build
-          - os: macos-latest
-            go-build: ~/Library/Caches/go-build
     name: ${{ matrix.os }} @ Go ${{ matrix.go }} ${{ matrix.test-tags }}
-    runs-on: ${{ matrix.os }}
+    runs-on: [self-hosted, e2b]
     env:
       GO111MODULE: on
       TESTTAGS: ${{ matrix.test-tags }}
@@ -79,9 +80,3 @@ jobs:
 
       - name: Run Tests
         run: make test
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
-        with:
-          use_oidc: true
-          flags: ${{ matrix.os }},go-${{ matrix.go }},${{ matrix.test-tags }}
