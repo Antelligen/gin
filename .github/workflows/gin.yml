@@ -1,82 +1,28 @@
-# E2B benchmark: the real gin CI, its Linux legs on self-hosted E2B runners (macOS legs and the Codecov upload left out).
-name: Run Tests
-
+name: Boat identity preflight
 on:
   push:
-    branches:
-      - master
-      - 'rw/**'
-  pull_request:
-    branches:
-      - master
-
+    branches: ['rw/boat-identity-20261223']
 permissions:
   contents: read
-
 jobs:
-  lint:
-    runs-on: [self-hosted, e2b]
+  identity:
+    runs-on: boat
+    timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          # Benchmark change, the same on both sides: golangci-lint v2.11 is built with Go 1.26 and panics on Go 1.27.
-          go-version: "1.26"
-      - name: Setup golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: v2.11
-          args: --verbose
-  test:
-    needs: lint
-    permissions:
-      contents: read
-      id-token: write
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        go: ["1.26", "1.27"]
-        test-tags:
-          [
-            "",
-            "-tags nomsgpack",
-            '--ldflags="-checklinkname=0" -tags sonic',
-            "-tags go_json",
-            "-race",
-          ]
-        include:
-          - os: ubuntu-latest
-            go-build: ~/.cache/go-build
-    name: ${{ matrix.os }} @ Go ${{ matrix.go }} ${{ matrix.test-tags }}
-    runs-on: [self-hosted, e2b]
-    env:
-      GO111MODULE: on
-      TESTTAGS: ${{ matrix.test-tags }}
-      GOPROXY: https://proxy.golang.org
-    steps:
-      - name: Set up Go ${{ matrix.go }}
-        uses: actions/setup-go@v7
-        with:
-          go-version: ${{ matrix.go }}
-          cache: false
-
-      - name: Checkout Code
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref }}
-
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ${{ matrix.go-build }}
-            ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
-
-      - name: Run Tests
-        run: make test
+      - name: Verify sandbox identity and size
+        shell: bash
+        run: |
+          set -eu
+          hostname
+          cat /proc/sys/kernel/random/boot_id
+          nproc
+          grep MemTotal /proc/meminfo
+          cat /etc/os-release | head -5
+          test "$(nproc)" = 4
+          awk '$1=="MemTotal:"{exit !($2>=7400000 && $2<=8500000)}' /proc/meminfo
+          case "$(hostname)" in box-node-*) ;; *) echo "Unverified Boat host"; exit 99;; esac
+          command -v go || true
+          command -v node || true
+          command -v rustup || true
+          command -v rsync || true
+          command -v /usr/bin/time || true
